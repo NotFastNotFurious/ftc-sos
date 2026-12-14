@@ -117,6 +117,24 @@
   .advRow input[type=text], .advRow input[type=number] { width: 280px; }
   .advCheckboxRow label { display: flex; align-items: center; gap: 6px; margin: 0; }
   .advActions { display: flex; align-items: center; gap: 10px; }
+  #manualBulkText { width: 100%; min-height: 90px; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 6px; font-family: ui-monospace, monospace; font-size: 13px; background: var(--input-bg); color: var(--text); resize: vertical; }
+  #manualBulkMsg { white-space: pre-wrap; }
+  #manualBulkMsg .warn { color: #b45309; }
+  body.dark #manualBulkMsg .warn { color: #f0b429; }
+  #manualText { width: 100%; min-height: 160px; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 6px; font-family: ui-monospace, monospace; font-size: 13px; background: var(--input-bg); color: var(--text); resize: vertical; }
+  #manualStatus { white-space: pre-wrap; }
+  #manualStatus .warn { color: #b45309; }
+  body.dark #manualStatus .warn { color: #f0b429; }
+  #manualScoresBox { border-top: 1px solid var(--opts2-border); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msHead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .msHead select { padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 6px; font-size: 14px; background: var(--input-bg); color: var(--text); }
+  .msGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .msCol { border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .msCol.red { background: var(--finals-red); }
+  .msCol.blue { background: var(--finals-blue); }
+  .msCol label { font-size: 12px; display: flex; flex-direction: column; gap: 2px; margin: 0; }
+  .msCol input[type=number] { width: 100%; box-sizing: border-box; }
+  .msTeams { font-size: 13px; font-weight: 600; }
   .logPanel { margin-bottom: 20px; }
   .logPanel summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--label-text); list-style: none; padding: 2px 0 6px; }
   .logPanel summary::-webkit-details-marker { display: none; }
@@ -156,6 +174,16 @@
      run(). Deliberately reuses the #relatedEvents secondary-button look rather than inventing a new one. */
   #bracketBtnRow { display: none; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; }
   #forecastBanner { display: none; background: var(--banner-bg); border: 1px solid var(--banner-border); color: var(--banner-text); font-size: 13px; padding: 10px 14px; border-radius: 6px; margin: 0 0 16px; }
+  #whatIfRow { display: none; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
+  #whatIfBanner { display: none; background: var(--banner-bg); border: 1px solid var(--banner-border); color: var(--banner-text); font-size: 13px; padding: 10px 14px; border-radius: 6px; margin: 0 0 16px; }
+  #whatIfBanner .wiActions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  #whatIfBanner .wiNote { margin-top: 6px; font-size: 12px; opacity: 0.85; }
+  .dlt { font-size: 11px; margin-left: 4px; white-space: nowrap; font-weight: 600; }
+  .dlt.good { color: #15803d; }
+  .dlt.bad { color: #b91c1c; }
+  .dlt.neutral { color: var(--note-text); font-weight: 400; }
+  body.dark .dlt.good { color: #4ade80; }
+  body.dark .dlt.bad { color: #f87171; }
   .teamCell { cursor: pointer; }
   .teamCell:hover { text-decoration: underline; color: var(--link-hover); }
   .teamCell a { color: inherit; text-decoration: none; }
@@ -259,11 +287,39 @@
       <label for="advColor">Default highlight color</label>
       <input type="text" id="advColor" placeholder="#4B9CD3 (Carolina Blue)">
     </div>
+    <div id="whatIfRow">
+      <button id="whatIfCopyBtn" type="button" class="secondary" title="Copies this event's schedule and every score into the Manual event panel, where you can change a score and see how rankings and OPR would have moved">✎ What-if: copy to a manual event</button>
+      <span class="note">Copies the event shown below into the Manual event panel so you can change scores and see what moves.</span>
+    </div>
     <p class="note">Dark mode uses the toggle above — its current on/off state is included automatically.</p>
     <div class="advActions">
       <button type="button" id="advApplyBtn">Apply</button>
       <button type="button" id="advCopyBtn" class="secondary">Copy link</button>
       <span id="advCopyConfirm" class="note" style="display:none">Copied!</span>
+    </div>
+  </div>
+</details>
+
+<details id="manualPanel" class="advanced">
+  <summary>Manual event (paste a schedule)</summary>
+  <div class="advancedBody">
+    <p class="note">For events that aren't on ftcscout yet. Paste the qualification schedule, one match per line &mdash; red pair, then blue pair &mdash; like <code>Q1 | 30564 23509 | 27159 26507</code>. A <code>*</code> after a team number marks a surrogate. An optional first line with the event name becomes the title. Paste more pages onto the end to add matches. Saved on this device only; uses the Season above.</p>
+    <textarea id="manualText" spellcheck="false" placeholder="Douglasville League Meet #3&#10;Q1 | 25946 14750 | 31721 30564&#10;Q2 | 8875 27159 | 26507 7482&#10;Q3 | 11127 26418 | 21915 8678"></textarea>
+    <div id="manualStatus" class="note"></div>
+    <div class="advActions">
+      <button type="button" id="manualRunBtn">Load and compute</button>
+      <button type="button" id="manualClearBtn" class="secondary">Clear</button>
+    </div>
+    <div id="manualScoresBox" style="display:none">
+      <p class="note"><strong>Scores</strong> &mdash; enter each match as it finishes. <em>Penalty pts</em> is the points awarded to that alliance for the other alliance's fouls (already included in its score); they're left out of OPR. <em>Bonus RP</em> is optional. Pick any match from the list to correct it. "Clear" above starts a fresh event (schedule and scores).</p>
+      <div id="manualScoreCard"></div>
+      <details id="manualBulk">
+        <summary class="note">Paste several scores at once</summary>
+        <p class="note">One match per line: red <em>points penalty RP</em>, then blue, like <code>Q7 | 85 20 3 | 60 0 0</code>. Penalty and RP may be left off (they default to 0). Matches already scored are replaced.</p>
+        <textarea id="manualBulkText" spellcheck="false" placeholder="Q1 | 91 0 3 | 31 0 0&#10;Q2 | 85 20 3 | 60 0 0"></textarea>
+        <div id="manualBulkMsg" class="note"></div>
+        <div class="advActions"><button type="button" id="manualBulkBtn">Add scores</button></div>
+      </details>
     </div>
   </div>
 </details>
@@ -276,6 +332,7 @@
 <h2 id="eventName"></h2>
 <div id="relatedEvents"></div>
 <div id="bracketBtnRow"><button id="bracketBtn" type="button" class="secondary">🏆 Playoff Bracket ↗</button></div>
+<div id="whatIfBanner"></div>
 
 <div id="forecastBanner">No matches have been played at this event yet. OPR (Event) and Actual record will stay blank until matches are played &mdash; everything else, including Strength of Schedule and Predicted record, is already computed from the posted schedule using Pre-event / Current OPR.</div>
 
@@ -645,10 +702,48 @@ function buildMatchTable(matches, oprSource) {
   </tr></thead><tbody>${rowsHtml}</tbody></table>`;
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
-  return res.json();
+// ftcscout sometimes refuses or drops a request when a page fires a burst of them (a full event looks up
+// every team's name, season stats and event history at once). To the browser a refused request looks like
+// a bare network error ("Failed to fetch"), and the lookups below used to swallow that and quietly treat
+// the team as having no earlier events — so Pre-event OPR fell back to this event's OPR for everyone.
+// So network errors, 429 and 5xx are retried a couple of times; other errors (404 etc.) fail straight away.
+// Requests are also capped at a few in flight at once (measured: ftcscout answers 13-26 at once but
+// refuses a bigger burst outright), which keeps a full event's lookups under its limit in the first place.
+let fetchRetryCount = 0; // how many retries the current run has needed, reported in its log
+const FETCH_MAX_IN_FLIGHT = 6;
+let fetchInFlight = 0;
+const fetchWaiters = [];
+async function fetchSlot() {
+  if (fetchInFlight >= FETCH_MAX_IN_FLIGHT) await new Promise(r => fetchWaiters.push(r));
+  else fetchInFlight++;
+}
+function fetchSlotRelease() {
+  const next = fetchWaiters.shift();
+  if (next) next(); // hand the slot straight to the next waiter
+  else fetchInFlight--;
+}
+// If a request still fails after all its retries, ftcscout is treated as down for a short while and
+// further requests fail at once. Otherwise every lookup would sit through its own retries, and a manual
+// event (which recomputes after every saved score) would stall for a minute each time. Pressing
+// "Fetch and compute" clears this (see the runBtn handler).
+let fetchDownUntil = 0;
+async function fetchJson(url, init) {
+  const delays = [600, 1500, 3000, 5000];
+  for (let attempt = 0; ; attempt++) {
+    if (Date.now() < fetchDownUntil) throw new Error('ftcscout is not responding right now');
+    let res = null, netErr = null;
+    await fetchSlot();
+    try { res = await fetch(url, init); } catch (e) { netErr = e; } finally { fetchSlotRelease(); }
+    if (res && res.ok) return res.json();
+    const transient = netErr || res.status === 429 || res.status >= 500;
+    if (!transient || attempt >= delays.length) {
+      if (transient) fetchDownUntil = Date.now() + 45000;
+      if (netErr) throw netErr;
+      throw new Error(`${url} -> HTTP ${res.status}`);
+    }
+    fetchRetryCount++;
+    await new Promise(r => setTimeout(r, delays[attempt] + Math.random() * 400)); // wait without holding a slot
+  }
 }
 
 // Champion/Finalist get named explicitly; every other alliance that made the playoffs is generically
@@ -1704,6 +1799,28 @@ function getRowPredicted(r) {
   return { w: r.predictedWinsPrior, l: r.predictedLossesPrior, toss: r.predictedTossPrior };
 }
 
+// What-if change markers: a row's `base` is that team's result in the comparison run (the real event
+// with nothing unplayed, or the original scores of a copied event). Each helper returns '' unless the
+// value actually moved, so an untouched team looks exactly like it does outside a what-if.
+function deltaSpan(cur, base, lowerIsBetter) {
+  if (typeof cur !== 'number' || typeof base !== 'number') return '';
+  const d = Math.round((cur - base) * 100) / 100;
+  if (d === 0) return '';
+  const good = lowerIsBetter ? d < 0 : d > 0;
+  return `<span class="dlt ${good ? 'good' : 'bad'}" title="was ${base.toFixed(2)}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}</span>`;
+}
+function rankDeltaSpan(cur, base) {
+  if (typeof cur !== 'number' || typeof base !== 'number' || cur === base) return '';
+  const up = cur < base;
+  return `<span class="dlt ${up ? 'good' : 'bad'}" title="was ${base}">${up ? '▲' : '▼'}${Math.abs(base - cur)}</span>`;
+}
+function recordDeltaSpan(r) {
+  const b = r.base;
+  if (!b || (b.w === r.actualWins && b.l === r.actualLosses && b.t === r.actualTies)) return '';
+  const known = (b.w + b.l + b.t) > 0;
+  return `<span class="dlt neutral">was ${known ? `${b.w}-${b.l}${b.t ? '-' + b.t : ''}` : '—'}</span>`;
+}
+
 function renderTable() {
   const mode = currentStrengthMode();
   // Highlight whichever OPR column (Pre/Event/All) feeds Strength of Schedule/Predicted record right
@@ -1801,21 +1918,21 @@ function renderTable() {
       ? finalsRowClassFor(r.finalsAlliance, finalsAllianceCount)
       : (sortState.key === 'finishRank' ? finalsRowClassFor(r.finishAlliance, playoffFinishGroupCount) : '');
     const mainRow = `<tr class="${finalsRowClass}">
-    <td class="num rowNum">${i + 1}${(sortState.key !== 'avgRp' && sortState.key !== 'rank' && r.rank !== null) ? ` (${r.rank})` : ''}</td>
+    <td class="num rowNum">${i + 1}${(sortState.key !== 'avgRp' && sortState.key !== 'rank' && r.rank !== null) ? ` (${r.rank})` : ''}${r.base ? rankDeltaSpan(r.rank, r.base.rank) : ''}</td>
     <td class="num col-rank">${r.rank === null ? '—' : r.rank}</td>
-    <td class="num">${fmt(r.avgRp)}</td>
+    <td class="num">${fmt(r.avgRp)}${r.base ? deltaSpan(r.avgRp, r.base.avgRp) : ''}</td>
     <td class="teamCell">${favTeamSpan(r.team, `<a href="https://ftcscout.org/teams/${r.team}#${currentEventCode}" target="_blank" rel="noopener" title="Open ${r.team} on ftcscout.org"><strong>${r.team}</strong></a>`)}</td>
     <td class="teamCell" onclick="toggleExpand(${r.team})"><span class="expandArrow">${arrow}</span>${favTeamSpan(r.team, `<strong>${r.name}</strong>`)}</td>
     <td class="num">${fmt(r.oprPrior)}${r.priorFallback ? '*' : ''}</td>
-    <td class="num"${r.oprFtcscoutSource ? ` title="Borrowed from division event ${r.oprFtcscoutSource}"` : ''}>${fmt(r.oprCalc)}${r.oprFtcscoutSource ? '*' : ''}</td>
+    <td class="num"${r.oprFtcscoutSource ? ` title="Borrowed from division event ${r.oprFtcscoutSource}"` : ''}>${fmt(r.oprCalc)}${r.oprFtcscoutSource ? '*' : ''}${r.base ? deltaSpan(r.oprCalc, r.base.oprCalc) : ''}</td>
     <td class="num col-current">${fmt(r.oprCurrent)}</td>
-    <td class="num col-ccwm">${r.ccwm === null ? '—' : (r.ccwm > 0 ? '+' : '') + r.ccwm.toFixed(2)}</td>
+    <td class="num col-ccwm">${r.ccwm === null ? '—' : (r.ccwm > 0 ? '+' : '') + r.ccwm.toFixed(2)}${r.base ? deltaSpan(r.ccwm, r.base.ccwm) : ''}</td>
     <td class="num col-ftcscout"${r.oprFtcscoutSource ? ` title="Borrowed from division event ${r.oprFtcscoutSource}"` : ''}>${fmt(r.oprFtcscout)}${r.oprFtcscoutSource ? '*' : ''}</td>
     <td class="num">${fmt(st.strengthOpp)}</td>
     <td class="num">${fmt(st.strengthPartner)}</td>
     <td class="num">${st.sos === null ? '—' : (st.sos > 0 ? '+' : '') + st.sos.toFixed(2)}</td>
     <td class="num">${prKnown ? `${pr.w}-${pr.l}${pr.toss ? '-' + pr.toss : ''}` : '—'}</td>
-    <td class="num">${arKnown ? `${r.actualWins}-${r.actualLosses}${r.actualTies ? '-' + r.actualTies : ''}` : '—'}</td>
+    <td class="num">${arKnown ? `${r.actualWins}-${r.actualLosses}${r.actualTies ? '-' + r.actualTies : ''}` : '—'}${recordDeltaSpan(r)}</td>
     <td class="num teamCell col-played" onclick="toggleExpand(${r.team})"><span class="expandArrow">${arrow}</span><strong>${r.scheduled ? `${r.played}/${r.scheduled}` : '—'}</strong></td>
     <td class="col-finish">${r.finishLabel || '—'}</td>
   </tr>`;
@@ -2209,7 +2326,457 @@ if (urlParams.get('team') && !urlParams.get('event') && document.getElementById(
   }
 })();
 
-document.getElementById('runBtn').addEventListener('click', async () => {
+// ---- Manual event (paste a schedule) ----
+// For leagues that don't publish to ftcscout until an event is over: the schedule is pasted in as
+// text, kept in this browser's localStorage, and turned into the same match objects ftcscout would
+// return, so the normal pipeline in run() works on it unchanged. Typing the code MANUAL in the event
+// box (or pressing "Load and compute" in the panel) selects it instead of an ftcscout event.
+const MANUAL_EVENT_CODE = 'MANUAL';
+const MANUAL_TEXT_KEY = 'sosToolManualScheduleText';
+let manualEvent = null; // { title, matches: [{ n, red: [{team, sur}], blue: [{team, sur}] }] }, or null if nothing valid is loaded
+
+function localDateIso() {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+// One match per line: "Q6 | 27159* 7482 | 22* 30564" (also "Qualification 6 ..." or "6: ..."), four team
+// numbers in red1 red2 blue1 blue2 order, "*" after a team marking a surrogate appearance. The first
+// line that isn't a match line (before any match) is the event title. Never throws — anything it can't
+// use is reported back in errors/warnings so the caller can show it.
+const MANUAL_LINE_RE = /^\s*(?:q(?:ual(?:ification)?)?\s*(\d{1,3})\b[\s|:.\-)]*|(\d{1,3})\s*[|:]\s*)(.+)$/i;
+function parseManualSchedule(text) {
+  const out = { title: '', matches: [], errors: [], warnings: [], summary: '' };
+  const lineRe = MANUAL_LINE_RE;
+  const byNumber = new Map();
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('```')) continue;
+    const m = line.match(lineRe);
+    if (!m) {
+      if (!out.title && !byNumber.size) out.title = line.replace(/^#+\s*/, '');
+      else if (line !== out.title) out.errors.push(`Couldn't read: "${line.length > 60 ? line.slice(0, 57) + '…' : line}"`);
+      continue;
+    }
+    const n = parseInt(m[1] || m[2], 10);
+    const toks = m[3].match(/\d{1,6}\*?/g) || [];
+    if (toks.length !== 4) { out.errors.push(`Q${n}: expected 4 team numbers, found ${toks.length}`); continue; }
+    const teams = toks.map(t => ({ team: parseInt(t, 10), sur: t.endsWith('*') }));
+    if (new Set(teams.map(t => t.team)).size !== 4) { out.errors.push(`Q${n}: a team is listed twice`); continue; }
+    const key = toks.join(' ');
+    const prev = byNumber.get(n);
+    if (prev && prev.key !== key) out.warnings.push(`Q${n} appears more than once with different teams — kept the last one`);
+    byNumber.set(n, { n, key, red: teams.slice(0, 2), blue: teams.slice(2) });
+  }
+  out.matches = [...byNumber.values()].sort((a, b) => a.n - b.n);
+  if (!out.matches.length) return out;
+
+  const maxN = out.matches[out.matches.length - 1].n;
+  const missing = [];
+  for (let n = 1; n <= maxN; n++) if (!byNumber.has(n)) missing.push(n);
+  if (missing.length) out.warnings.push(`Missing matches: ${missing.slice(0, 12).map(n => 'Q' + n).join(', ')}${missing.length > 12 ? ` (+${missing.length - 12} more)` : ''}`);
+
+  // Every team should play the same number of matches (surrogate appearances are extra), so a team
+  // whose non-surrogate count differs from the usual one is most likely a misread number.
+  const played = new Map(), surrogateAppearances = { n: 0 };
+  for (const m of out.matches) for (const t of [...m.red, ...m.blue]) {
+    if (!played.has(t.team)) played.set(t.team, 0);
+    if (t.sur) surrogateAppearances.n++; else played.set(t.team, played.get(t.team) + 1);
+  }
+  const freq = new Map();
+  played.forEach(c => freq.set(c, (freq.get(c) || 0) + 1));
+  const usual = [...freq.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+  const odd = [...played.entries()].filter(([, c]) => c !== usual).sort((a, b) => a[0] - b[0]);
+  odd.slice(0, 8).forEach(([team, c]) => out.warnings.push(`Team ${team} plays ${c} match${c === 1 ? '' : 'es'} (most teams play ${usual}) — check that number`));
+  if (odd.length > 8) out.warnings.push(`(+${odd.length - 8} more teams with unusual counts)`);
+
+  out.summary = `${out.matches.length} matches (Q${out.matches[0].n}–Q${maxN}), ${played.size} teams, most play ${usual}` +
+    (surrogateAppearances.n ? `, ${surrogateAppearances.n} surrogate appearance${surrogateAppearances.n === 1 ? '' : 's'}` : '') + '.';
+  return out;
+}
+
+// Scores entered so far, by match number: rs/bs = each alliance's final score as shown on the result
+// screen (penalty points awarded to it included), rpen/bpen = the penalty points awarded to it (taken
+// back out for OPR, like ftcscout's "no penalty" total), rrp/brp = bonus ranking points.
+const MANUAL_SCORES_KEY = 'sosToolManualScores';
+let manualScores = {};
+try { manualScores = JSON.parse(localStorage.getItem(MANUAL_SCORES_KEY) || '{}') || {}; } catch (e) { manualScores = {}; }
+function saveManualScores() {
+  try { localStorage.setItem(MANUAL_SCORES_KEY, JSON.stringify(manualScores)); } catch (e) { /* storage unavailable — scores just won't survive a reload */ }
+}
+
+// Lines like "Q7 | 85 20 3 | 60 0 0": red points [penalty [RP]] | blue points [penalty [RP]]. Returns the
+// valid scores by match number plus a message for every line it couldn't use.
+function parseManualScores(text, validNumbers) {
+  const out = { scores: {}, errors: [] };
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('```')) continue;
+    const short = line.length > 50 ? line.slice(0, 47) + '…' : line;
+    const m = line.match(MANUAL_LINE_RE);
+    if (!m) { out.errors.push(`Couldn't read: "${short}"`); continue; }
+    const n = parseInt(m[1] || m[2], 10);
+    const sides = m[3].split('|').map(s => s.trim()).filter(Boolean).map(s => s.match(/^\d+(?:\s+\d+){0,2}$/) ? s.split(/\s+/).map(Number) : null);
+    if (sides.length !== 2 || sides.some(s => !s)) { out.errors.push(`Q${n}: expected "red | blue", each with points, optional penalty, optional RP`); continue; }
+    if (validNumbers && !validNumbers.has(n)) { out.errors.push(`Q${n} isn't in the schedule`); continue; }
+    const [r, b] = sides;
+    if ((r[1] || 0) > r[0] || (b[1] || 0) > b[0]) { out.errors.push(`Q${n}: penalty points can't be more than the score`); continue; }
+    out.scores[n] = { rs: r[0], bs: b[0], rpen: r[1] || 0, bpen: b[1] || 0, rrp: r[2] || 0, brp: b[2] || 0 };
+  }
+  return out;
+}
+
+// The same shape ftcscout's /matches returns for a qualification match — unplayed (no scores) until a
+// score has been entered for it.
+function manualMatchesToFtcscout(me) {
+  const side = (list, alliance) => list.map(t => ({ teamNumber: t.team, alliance, surrogate: t.sur, onField: true, dq: false }));
+  // bonusRp ends in "Rp", which is how the RP code in run() sums bonus ranking points generically.
+  const scoreObj = (own, opp) => ({ totalPoints: own.total, totalPointsNp: own.total - own.pen, penaltyPointsByOpp: own.pen, penaltyPointsCommitted: opp.pen, bonusRp: own.rp });
+  return me.matches.map(m => {
+    const s = manualScores[m.n];
+    const red = s && { total: s.rs, pen: s.rpen || 0, rp: s.rrp || 0 };
+    const blue = s && { total: s.bs, pen: s.bpen || 0, rp: s.brp || 0 };
+    return {
+      id: m.n, tournamentLevel: 'Quals', series: 0, hasBeenPlayed: !!s,
+      scores: s ? { red: scoreObj(red, blue), blue: scoreObj(blue, red) } : null,
+      teams: [...side(m.red, 'Red'), ...side(m.blue, 'Blue')]
+    };
+  });
+}
+
+// Team names, past events and season stats don't change during an event, so manual events (which
+// recompute after every score) fetch each one only once per page load instead of on every save.
+const sessionFetchCache = new Map();
+function fetchJsonCached(url, init) {
+  const key = init && init.body ? url + ' ' + init.body : url;
+  if (!sessionFetchCache.has(key)) {
+    sessionFetchCache.set(key, fetchJson(url, init).catch(e => { sessionFetchCache.delete(key); throw e; }));
+  }
+  return sessionFetchCache.get(key);
+}
+
+// One ftcscout GraphQL request for what used to take about three REST requests per team (name,
+// season-wide OPR, event history) plus one per earlier event (its start date): the whole event's
+// lookups arrive together, which keeps a run well under ftcscout's request limits. Returns null for
+// seasons whose stats this query doesn't cover (it relies on the 2022+ stats shape); the caller then
+// falls back to the per-team REST requests, as it also does if this throws.
+async function fetchTeamBundle(season, teamIds, fetchOne) {
+  const s = Number(season);
+  if (!Number.isInteger(s) || s < 2022) return null;
+  const out = { names: {}, oprCurrent: {}, history: {}, eventStarts: {}, eventDivisionCode: {} };
+  const CHUNK = 30;
+  for (let i = 0; i < teamIds.length; i += CHUNK) {
+    const chunk = teamIds.slice(i, i + CHUNK);
+    const query = '{' + chunk.map(t => `t${Number(t)}: teamByNumber(number: ${Number(t)}) { name quickStats(season: ${s}) { tot { value } } events(season: ${s}) { eventCode event { start divisionCode } stats { ... on TeamEventStats${s} { opr { totalPointsNp } } } } }`).join(' ') + '}';
+    const res = await fetchOne('https://api.ftcscout.org/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
+    if (!res || !res.data) throw new Error('ftcscout GraphQL returned no data' + (res && res.errors && res.errors[0] ? ': ' + res.errors[0].message : ''));
+    chunk.forEach(t => {
+      const d = res.data['t' + Number(t)];
+      if (!d) return; // not known to ftcscout: the caller leaves the defaults
+      out.names[t] = d.name;
+      if (d.quickStats && d.quickStats.tot && typeof d.quickStats.tot.value === 'number') out.oprCurrent[t] = d.quickStats.tot.value;
+      out.history[t] = (d.events || []).map(e => {
+        if (e.event && e.event.start) out.eventStarts[e.eventCode] = e.event.start;
+        if (e.event && e.event.divisionCode) out.eventDivisionCode[e.eventCode] = e.event.divisionCode;
+        return { eventCode: e.eventCode, stats: e.stats };
+      });
+    });
+  }
+  return out;
+}
+let preserveViewOnce = false; // set by a score save so the next run keeps the sort, Strength Calc choice and expanded rows
+let pipelineBusy = false;
+let manualBaselineSnapshot = null; // team -> snapshot for a copied event's original scores; rebuilt when the schedule changes
+let lastRealEvent = null;          // the last real event that finished running, for the copy-to-manual button
+
+// A manual event copied from a real one remembers the original scores (and where they came from) so
+// the table can show how each edit moved things. Cleared along with the rest of the manual event.
+const MANUAL_BASELINE_KEY = 'sosToolManualBaseline';
+let manualBaseline = null; // { scores, title, code, season, start }
+try { manualBaseline = JSON.parse(localStorage.getItem(MANUAL_BASELINE_KEY) || 'null'); } catch (e) { manualBaseline = null; }
+function saveManualBaseline() {
+  try {
+    if (manualBaseline) localStorage.setItem(MANUAL_BASELINE_KEY, JSON.stringify(manualBaseline));
+    else localStorage.removeItem(MANUAL_BASELINE_KEY);
+  } catch (e) { /* storage unavailable — the comparison just won't survive a reload */ }
+}
+
+// Total of the bonus ranking points on one alliance's score object: every field ending in "Rp" (a boolean
+// flag or a number), which is how ftcscout names them from season to season.
+function bonusRpSum(scoreObj) {
+  let sum = 0;
+  for (const k in scoreObj) {
+    if (!k.endsWith('Rp')) continue;
+    const v = scoreObj[k];
+    if (typeof v === 'boolean') sum += v ? 1 : 0;
+    else if (typeof v === 'number') sum += v;
+  }
+  return sum;
+}
+
+// ---- Score entry card ----
+const manualScoreCardEl = document.getElementById('manualScoreCard');
+const manualScoresBoxEl = document.getElementById('manualScoresBox');
+let manualSelected = null; // the match number currently shown in the card (entry and correction share it)
+
+function nextUnscoredManualMatch() {
+  const m = manualEvent && manualEvent.matches.find(x => !manualScores[x.n]);
+  return m ? m.n : null;
+}
+
+function renderManualScoreUi(focusRed) {
+  if (!manualEvent) { manualScoresBoxEl.style.display = 'none'; return; }
+  manualScoresBoxEl.style.display = '';
+  const nums = manualEvent.matches.map(m => m.n);
+  if (manualSelected === null || !nums.includes(manualSelected)) {
+    const next = nextUnscoredManualMatch();
+    manualSelected = next !== null ? next : nums[nums.length - 1];
+  }
+  const m = manualEvent.matches.find(x => x.n === manualSelected);
+  const s = manualScores[m.n] || {};
+  const teams = list => escapeHtml(list.map(t => t.team + (t.sur ? '*' : '')).join(' '));
+  const input = (id, label, v, ph) => `<label>${label}<input type="number" inputmode="numeric" min="0" step="1" id="${id}" value="${v === undefined ? '' : v}"${ph ? ` placeholder="${ph}"` : ''}></label>`;
+  const scored = manualEvent.matches.filter(x => manualScores[x.n]).length;
+  manualScoreCardEl.innerHTML = `
+    <div class="msHead">
+      <label for="manualMatchSel">Match</label>
+      <select id="manualMatchSel">${manualEvent.matches.map(x => `<option value="${x.n}"${x.n === m.n ? ' selected' : ''}>Q${x.n}${manualScores[x.n] ? ` ✓ ${manualScores[x.n].rs}–${manualScores[x.n].bs}` : ''}</option>`).join('')}</select>
+      <span class="note">${scored} of ${manualEvent.matches.length} scored</span>
+    </div>
+    <div class="msGrid">
+      <div class="msCol red"><div class="msTeams">Red: ${teams(m.red)}</div>
+        ${input('msRs', 'Score', s.rs)}${input('msRpen', 'Penalty pts', s.rpen, '0')}${input('msRrp', 'Bonus RP', s.rrp, '0')}</div>
+      <div class="msCol blue"><div class="msTeams">Blue: ${teams(m.blue)}</div>
+        ${input('msBs', 'Score', s.bs)}${input('msBpen', 'Penalty pts', s.bpen, '0')}${input('msBrp', 'Bonus RP', s.brp, '0')}</div>
+    </div>
+    <div id="manualScoreMsg" class="note"></div>
+    <div class="advActions">
+      <button type="button" id="manualSaveBtn">Save &amp; next</button>
+      ${manualScores[m.n] ? '<button type="button" id="manualDelBtn" class="secondary">Clear this score</button>' : ''}
+    </div>`;
+  // preventScroll: after a save the card is already where the user is looking, so don't let the focus jump the page.
+  if (focusRed) { const el = document.getElementById('msRs'); if (el) el.focus({ preventScroll: true }); }
+}
+
+function manualScoreMsg(text) {
+  const el = document.getElementById('manualScoreMsg');
+  if (el) el.innerHTML = `<span class="warn">${escapeHtml(text)}</span>`;
+}
+
+// Recomputes the whole table from the stored schedule and scores (cached team lookups make this
+// quick), keeping the page where it was and the user's sort / Strength Calc choice / expanded rows.
+async function recomputeManual() {
+  // A recompute briefly hides the results table (and opens the log), so the page gets much shorter
+  // mid-run and a phone browser clamps the scroll position to the bottom of what is left. Holding the
+  // page height steady stops that, and afterwards the score card is put back exactly where it was on
+  // screen (more dependable on a phone than restoring an absolute scroll offset).
+  const y = window.scrollY;
+  const cardVisible = manualScoreCardEl.offsetParent !== null;
+  const topBefore = cardVisible ? manualScoreCardEl.getBoundingClientRect().top : 0;
+  document.body.style.minHeight = document.documentElement.scrollHeight + 'px';
+  preserveViewOnce = true;
+  eventCodeInput.value = MANUAL_EVENT_CODE;
+  try { await runPipeline(); } finally { preserveViewOnce = false; }
+  if (cardVisible && manualScoreCardEl.offsetParent !== null) {
+    window.scrollTo(0, window.scrollY + (manualScoreCardEl.getBoundingClientRect().top - topBefore));
+  } else {
+    window.scrollTo(0, y);
+  }
+  document.body.style.minHeight = '';
+}
+
+async function saveManualScore() {
+  if (!manualEvent) return;
+  if (document.getElementById('runBtn').disabled || pipelineBusy) { manualScoreMsg('Still computing — try again in a moment.'); return; }
+  const num = id => { const v = document.getElementById(id).value.trim(); return v === '' ? null : Number(v); };
+  const rs = num('msRs'), bs = num('msBs');
+  const rpen = num('msRpen') ?? 0, bpen = num('msBpen') ?? 0, rrp = num('msRrp') ?? 0, brp = num('msBrp') ?? 0;
+  if (rs === null || bs === null) { manualScoreMsg("Enter both alliances' scores."); return; }
+  if ([rs, bs, rpen, bpen, rrp, brp].some(v => !Number.isInteger(v) || v < 0)) { manualScoreMsg('Use whole numbers, 0 or more.'); return; }
+  if (rpen > rs || bpen > bs) { manualScoreMsg("Penalty points can't be more than that alliance's score."); return; }
+  const n = manualSelected;
+  manualScores[n] = { rs, bs, rpen, bpen, rrp, brp };
+  saveManualScores();
+  await recomputeManual();
+  const next = nextUnscoredManualMatch();
+  manualSelected = next !== null ? next : n;
+  renderManualScoreUi(true);
+}
+
+async function clearManualScore() {
+  if (!manualEvent || document.getElementById('runBtn').disabled || pipelineBusy) return;
+  delete manualScores[manualSelected];
+  saveManualScores();
+  await recomputeManual();
+  renderManualScoreUi();
+}
+
+manualScoreCardEl.addEventListener('change', e => {
+  if (e.target.id === 'manualMatchSel') { manualSelected = Number(e.target.value); renderManualScoreUi(); }
+});
+manualScoreCardEl.addEventListener('click', e => {
+  if (e.target.id === 'manualSaveBtn') saveManualScore();
+  else if (e.target.id === 'manualDelBtn') clearManualScore();
+});
+manualScoreCardEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); saveManualScore(); }
+});
+
+document.getElementById('manualBulkBtn').addEventListener('click', async () => {
+  const msgEl = document.getElementById('manualBulkMsg'), bulkEl = document.getElementById('manualBulkText');
+  if (!manualEvent) { msgEl.innerHTML = '<span class="warn">Load a schedule first.</span>'; return; }
+  if (document.getElementById('runBtn').disabled || pipelineBusy) { msgEl.innerHTML = '<span class="warn">Still computing — try again in a moment.</span>'; return; }
+  const r = parseManualScores(bulkEl.value, new Set(manualEvent.matches.map(m => m.n)));
+  const nums = Object.keys(r.scores).map(Number).sort((a, b) => a - b);
+  const lines = [];
+  if (nums.length) {
+    nums.forEach(n => { manualScores[n] = r.scores[n]; });
+    saveManualScores();
+    lines.push(`Saved ${nums.length} score${nums.length === 1 ? '' : 's'}: ${nums.slice(0, 10).map(n => 'Q' + n).join(', ')}${nums.length > 10 ? ', …' : ''}`);
+  }
+  r.errors.forEach(e => lines.push(`<span class="warn">${escapeHtml(e)}</span>`));
+  if (!lines.length) lines.push('Nothing to add.');
+  msgEl.innerHTML = lines.join('<br>');
+  if (nums.length && !r.errors.length) bulkEl.value = '';
+  if (nums.length) {
+    await recomputeManual();
+    const next = nextUnscoredManualMatch();
+    if (next !== null) manualSelected = next;
+    renderManualScoreUi();
+  }
+});
+
+// ---- What-if: copy a real event into the manual panel, and show what an edit changed ----
+function renderWhatIfBanner(rows, isManual) {
+  const el = document.getElementById('whatIfBanner');
+  if (!rows) { el.style.display = 'none'; return; }
+  const moved = rows.filter(r => r.base && r.base.rank !== r.rank).length;
+  const movedText = moved ? `${moved} team${moved === 1 ? '' : 's'} change${moved === 1 ? 's' : ''} rank` : 'No team changes rank';
+  let head, actions = '';
+  if (isManual && manualBaseline) {
+    const orig = manualBaseline.scores;
+    const changed = manualEvent.matches.map(m => m.n).filter(n => JSON.stringify(orig[n] || null) !== JSON.stringify(manualScores[n] || null));
+    head = changed.length
+      ? `<strong>What-if:</strong> ${escapeHtml(manualBaseline.title)} with ${changed.length} match${changed.length === 1 ? '' : 'es'} changed (${changed.slice(0, 8).map(n => 'Q' + n).join(', ')}${changed.length > 8 ? ', …' : ''}). Green and red marks show the change from the original results. ${movedText}.`
+      : `<strong>What-if copy</strong> of ${escapeHtml(manualBaseline.title)}, scores unchanged so far. Change a match in "Manual event" and the table will show how rank, RP, OPR and records move.`;
+    if (changed.length) actions = '<button type="button" class="secondary" id="wiResetBtn">Reset to the original scores</button>';
+  } else {
+    const nums = [...excludeMatchNumbers].sort((a, b) => a - b);
+    head = `<strong>What-if:</strong> ${nums.map(n => 'Q' + n).join(', ')} treated as not yet played. Green and red marks show the change from playing every match. ${movedText}.`;
+    actions = '<button type="button" class="secondary" id="wiClearUnplayBtn">Show the real results</button>';
+  }
+  el.innerHTML = `${head}<div class="wiNote">Ranks here break ties by average alliance score (official tiebreakers can't be recomputed for a what-if), so they can differ slightly from the official standings.${isManual ? " DQs and no-shows from the original event aren't carried over." : ''}</div>${actions ? `<div class="wiActions">${actions}</div>` : ''}`;
+  el.style.display = 'block';
+}
+
+document.getElementById('whatIfBanner').addEventListener('click', async e => {
+  if (e.target.id === 'wiClearUnplayBtn') {
+    document.getElementById('advUnplay').value = '';
+    window.location.href = buildAdvancedUrl();
+  } else if (e.target.id === 'wiResetBtn' && manualBaseline && !pipelineBusy) {
+    manualScores = JSON.parse(JSON.stringify(manualBaseline.scores));
+    saveManualScores();
+    manualSelected = null;
+    renderManualScoreUi();
+    await recomputeManual();
+  }
+});
+
+// Copies the real event on screen — its quals schedule (surrogates marked) and every played score, with
+// penalty points split out and bonus RP summed — into the manual event, remembering the original scores
+// as the baseline the what-if marks are measured against.
+async function copyRealEventToManual() {
+  const ev = lastRealEvent;
+  if (!ev || pipelineBusy) return;
+  if ((manualTextEl.value.trim() || Object.keys(manualScores).length) &&
+      !confirm(`Replace your saved manual event with a what-if copy of "${ev.title}"?`)) return;
+  const side = (m, al) => m.teams.filter(t => t.alliance === al);
+  const quals = ev.matches.filter(m => m.tournamentLevel === 'Quals').sort((a, b) => (a.matchNumber ?? a.id) - (b.matchNumber ?? b.id));
+  const usable = quals.filter(m => side(m, 'Red').length === 2 && side(m, 'Blue').length === 2);
+  const lines = [], scores = {};
+  for (const m of usable) {
+    const n = m.matchNumber ?? m.id;
+    const names = al => side(m, al).map(t => t.teamNumber + (t.surrogate ? '*' : '')).join(' ');
+    lines.push(`Q${n} | ${names('Red')} | ${names('Blue')}`);
+    if (m.hasBeenPlayed && m.scores && m.scores.red && m.scores.blue) {
+      const one = s => {
+        const total = s.totalPoints, np = typeof s.totalPointsNp === 'number' ? s.totalPointsNp : total;
+        return typeof total === 'number' ? { total, pen: Math.max(0, total - np), rp: bonusRpSum(s) } : null;
+      };
+      const r = one(m.scores.red), b = one(m.scores.blue);
+      if (r && b) scores[n] = { rs: r.total, bs: b.total, rpen: r.pen, bpen: b.pen, rrp: r.rp, brp: b.rp };
+    }
+  }
+  if (!lines.length) { manualStatusEl.innerHTML = '<span class="warn">This event has no qualification matches that can be copied.</span>'; document.getElementById('manualPanel').open = true; return; }
+  manualTextEl.value = `${ev.title} (what-if copy)\n${lines.join('\n')}`;
+  manualScores = scores;
+  manualBaseline = { scores: JSON.parse(JSON.stringify(scores)), title: ev.title, code: ev.code, season: ev.season, start: ev.start };
+  manualBaselineSnapshot = null;
+  manualSelected = null;
+  document.getElementById('season').value = ev.season;
+  saveManualText();
+  saveManualScores();
+  saveManualBaseline();
+  refreshManualStatus();
+  const skipped = quals.length - usable.length;
+  if (skipped) manualStatusEl.innerHTML += `<br><span class="warn">${skipped} match${skipped === 1 ? '' : 'es'} without two teams per alliance weren't copied.</span>`;
+  document.getElementById('manualPanel').open = true;
+  await recomputeManual();
+  document.getElementById('manualPanel').scrollIntoView();
+}
+document.getElementById('whatIfCopyBtn').addEventListener('click', copyRealEventToManual);
+
+const manualTextEl = document.getElementById('manualText');
+const manualStatusEl = document.getElementById('manualStatus');
+
+function refreshManualStatus() {
+  const r = parseManualSchedule(manualTextEl.value);
+  manualEvent = r.matches.length ? r : null;
+  const lines = [];
+  if (r.title) lines.push(escapeHtml(r.title));
+  if (r.summary) lines.push(escapeHtml(r.summary));
+  else if (manualTextEl.value.trim()) lines.push('<span class="warn">No matches found yet — each line should look like Q1 | 30564 23509 | 27159 26507</span>');
+  [...r.errors, ...r.warnings].forEach(w => lines.push(`<span class="warn">${escapeHtml(w)}</span>`));
+  manualStatusEl.innerHTML = lines.join('<br>');
+  manualBaselineSnapshot = null; // the schedule may have changed, so the comparison run must be redone
+  renderManualScoreUi();
+  return r;
+}
+
+function saveManualText() {
+  try { localStorage.setItem(MANUAL_TEXT_KEY, manualTextEl.value); } catch (e) { /* storage unavailable (private mode) — it just won't survive a reload */ }
+}
+
+manualTextEl.addEventListener('input', () => { refreshManualStatus(); saveManualText(); });
+document.getElementById('manualRunBtn').addEventListener('click', () => {
+  const r = refreshManualStatus();
+  if (!r.matches.length) return;
+  saveManualText();
+  eventCodeInput.value = MANUAL_EVENT_CODE;
+  closeSearchPanel();
+  document.getElementById('runBtn').click();
+});
+document.getElementById('manualClearBtn').addEventListener('click', () => {
+  if (Object.keys(manualScores).length && !confirm('Clear the schedule and all entered scores?')) return;
+  manualTextEl.value = '';
+  manualScores = {};
+  manualBaseline = null;
+  saveManualScores();
+  saveManualBaseline();
+  manualSelected = null;
+  refreshManualStatus();
+  saveManualText();
+});
+try { manualTextEl.value = localStorage.getItem(MANUAL_TEXT_KEY) || ''; } catch (e) { /* no saved schedule available */ }
+if (manualTextEl.value) refreshManualStatus();
+
+// One full pass of the pipeline. opts (all optional): preserveView keeps the sort/Strength Calc/expanded
+// rows, cacheFetches reuses already-fetched ftcscout responses (a what-if runs the pipeline twice),
+// quiet skips usage tracking, and baseline (a team -> snapshot map) turns on what-if change markers.
+// Resolves true only if the pass ran to completion.
+async function runPipelineOnce(opts) {
+  const preserveView = !!opts.preserveView;
+  let ok = false;
   clearLog();
   // The log panel starts collapsed on every load, but opens up for a fetch that's actually running
   // so there's something to watch — it stays open afterward too, so the finished log (and any
@@ -2227,7 +2794,10 @@ document.getElementById('runBtn').addEventListener('click', async () => {
   lastPlayoffFinishByTeam = {};
   lastOfficialSeedByIndex = null;
   document.getElementById('forecastBanner').style.display = 'none';
-  expandedTeams = new Set();
+  document.getElementById('whatIfRow').style.display = 'none';
+  document.getElementById('whatIfBanner').style.display = 'none';
+  fetchRetryCount = 0;
+  if (!preserveView) expandedTeams = new Set();
   teamMatches = {};
   teamAwards = {};
   playoffRoleByTeam = {};
@@ -2239,13 +2809,21 @@ document.getElementById('runBtn').addEventListener('click', async () => {
   const code = document.getElementById('eventCode').value.trim().toUpperCase();
   const excludeSurrogate = document.getElementById('excludeSurrogate').checked;
   currentEventCode = code;
+  const isManual = code === MANUAL_EVENT_CODE;
+  // Manual events reuse per-team lookups across recomputes, and a what-if (which runs this twice) reuses
+  // everything, so the second pass doesn't refetch the same event.
+  const fetchRun = (isManual || opts.cacheFetches) ? fetchJsonCached : fetchJson;
 
   // Usage tracking: how often the button gets pressed, which season/event people look up, and
   // which Strength Calc OPR source they have selected. Fired on every click attempt (even with
-  // blank/invalid fields), since that's still useful signal about how the tool's being used.
-  trackEvent('run-clicked', 'Fetch and compute clicked');
-  if (season || code) trackEvent(`run-event-${season || 'noseason'}-${code || 'nocode'}`, `Run: ${season} ${code}`);
-  trackEvent(`strength-mode-${currentStrengthMode()}`, `Strength Calc OPR: ${currentStrengthMode()}`);
+  // blank/invalid fields), since that's still useful signal about how the tool's being used. Manual
+  // events are left out — every saved score recomputes, which would swamp these counts — and so is the
+  // comparison pass of a what-if.
+  if (!isManual && !opts.quiet) {
+    trackEvent('run-clicked', 'Fetch and compute clicked');
+    if (season || code) trackEvent(`run-event-${season || 'noseason'}-${code || 'nocode'}`, `Run: ${season} ${code}`);
+    trackEvent(`strength-mode-${currentStrengthMode()}`, `Strength Calc OPR: ${currentStrengthMode()}`);
+  }
   const debugRaw = document.getElementById('debugMatchLimit').value.trim();
   const debugLimit = debugRaw === '' ? null : Math.max(0, parseInt(debugRaw, 10) || 0);
   // When debug mode is on, only quals matches numbered <= debugLimit count as "played" (and only if
@@ -2257,7 +2835,7 @@ document.getElementById('runBtn').addEventListener('click', async () => {
   // credit anywhere: OPR/CCWM regression, RP, Actual record, and Strength of Schedule/Predicted
   // record all fall back to treating them as still-to-be-played.
   function effectivePlayed(m) {
-    if (m.tournamentLevel === 'Quals' && excludeMatchNumbers.has(m.matchNumber ?? m.id)) return false;
+    if (!isManual && m.tournamentLevel === 'Quals' && excludeMatchNumbers.has(m.matchNumber ?? m.id)) return false; // a manual event's what-if is done by editing its scores instead
     if (debugLimit === null) return !!m.hasBeenPlayed;
     if (m.tournamentLevel !== 'Quals') return false;
     const num = m.matchNumber || m.id;
@@ -2291,26 +2869,41 @@ document.getElementById('runBtn').addEventListener('click', async () => {
     document.getElementById('spinner').classList.remove('active');
     return;
   }
+  if (isManual && !manualEvent) {
+    log('No manual schedule is loaded on this device. Paste one into "Manual event (paste a schedule)" first.');
+    runBtn.disabled = false;
+    document.getElementById('spinner').classList.remove('active');
+    return;
+  }
 
   try {
-    log(`Fetching event info for ${season} ${code}...`);
     let eventInfo = null;
-    try { eventInfo = await fetchJson(`https://api.ftcscout.org/rest/v1/events/${season}/${code}`); }
-    catch (e) { log('Could not fetch event info (continuing anyway): ' + e.message); }
+    if (isManual) {
+      // Today's date is what makes every earlier event this season count toward Pre-event OPR. A
+      // what-if copy of a real event uses that event's own start date instead, so the event it was
+      // copied from isn't counted as an "earlier" event feeding its own Pre-event OPR.
+      eventInfo = { name: manualEvent.title || 'Manual event', start: (manualBaseline && manualBaseline.start) || localDateIso(), type: null };
+    } else {
+      log(`Fetching event info for ${season} ${code}...`);
+      try { eventInfo = await fetchRun(`https://api.ftcscout.org/rest/v1/events/${season}/${code}`); }
+      catch (e) { log('Could not fetch event info (continuing anyway): ' + e.message); }
+    }
     isLeagueTournamentEvent = !!(eventInfo && eventInfo.type === 'LeagueTournament');
     if (eventInfo && eventInfo.name) {
-      log(`Event: ${eventInfo.name}`);
+      log(isManual ? `Manual event: ${eventInfo.name} (from the schedule pasted on this device; ftcscout isn't consulted for matches, rosters or awards)` : `Event: ${eventInfo.name}`);
       const eventNameEl = document.getElementById('eventName');
-      eventNameEl.textContent = `${eventInfo.name} (${code}, ${season})`;
+      eventNameEl.textContent = isManual ? `${eventInfo.name} (manual schedule, ${season})` : `${eventInfo.name} (${code}, ${season})`;
       eventNameEl.style.display = 'block';
-      addRecentEvent({ season: Number(season), code, name: eventInfo.name });
-      showRelatedEvents(season, eventInfo); // fire-and-forget: a button that never appears (or shows up
-                                             // a moment later) shouldn't hold up or fail the main fetch
+      if (!isManual) {
+        addRecentEvent({ season: Number(season), code, name: eventInfo.name });
+        showRelatedEvents(season, eventInfo); // fire-and-forget: a button that never appears (or shows up
+                                               // a moment later) shouldn't hold up or fail the main fetch
+      }
     }
     const eventStart = eventInfo && eventInfo.start ? eventInfo.start : null;
 
     log('Fetching match data...');
-    const matches = await fetchJson(`https://api.ftcscout.org/rest/v1/events/${season}/${code}/matches`);
+    const matches = isManual ? manualMatchesToFtcscout(manualEvent) : await fetchRun(`https://api.ftcscout.org/rest/v1/events/${season}/${code}/matches`);
     log(`Got ${matches.length} total matches.`);
 
     // EXPERIMENTAL (v20 branch): snapshot for the "View Playoff Bracket" button — see
@@ -2340,7 +2933,7 @@ document.getElementById('runBtn').addEventListener('click', async () => {
 
     // What-if analysis via ?unplay= (see effectivePlayed() above, which is where this actually
     // takes effect): report which of the named match numbers are real quals matches at this event.
-    if (excludeMatchNumbers.size) {
+    if (!isManual && excludeMatchNumbers.size) {
       const found = matches.filter(m => m.tournamentLevel === 'Quals' && excludeMatchNumbers.has(m.matchNumber ?? m.id));
       if (found.length) {
         log(`WHAT-IF (?unplay=): treating qualification match(es) #${found.map(m => m.matchNumber ?? m.id).join(', #')} as not-yet-played, for OPR, CCWM, RP, Strength of Schedule, and Predicted/Actual record.`);
@@ -2428,10 +3021,12 @@ document.getElementById('runBtn').addEventListener('click', async () => {
     const finalsRoleByTeam = {};
     const finalsAllianceByTeam = {};
     let eventTeams = [];
-    try {
-      eventTeams = await fetchJson(`https://api.ftcscout.org/rest/v1/events/${season}/${code}/teams`);
-    } catch (e) {
-      log('Could not fetch the event\'s team list: ' + e.message);
+    if (!isManual) {
+      try {
+        eventTeams = await fetchRun(`https://api.ftcscout.org/rest/v1/events/${season}/${code}/teams`);
+      } catch (e) {
+        log('Could not fetch the event\'s team list: ' + e.message);
+      }
     }
     if (teamIds.length === 0 && matches.length === 0 && eventTeams.length > 0) {
       // Nothing posted at all yet — genuinely a pre-event/no-schedule state.
@@ -2601,10 +3196,10 @@ document.getElementById('runBtn').addEventListener('click', async () => {
       }
     }
 
-    log('Fetching event awards...');
+    if (!isManual) log('Fetching event awards...');
     teamIds.forEach(t => { teamAwards[t] = []; });
     try {
-      const awardsData = await fetchJson(`https://api.ftcscout.org/rest/v1/events/${season}/${code}/awards`);
+      const awardsData = isManual ? [] : await fetchRun(`https://api.ftcscout.org/rest/v1/events/${season}/${code}/awards`);
       awardsData.forEach(a => {
         if (!teamAwards[a.teamNumber]) teamAwards[a.teamNumber] = [];
         teamAwards[a.teamNumber].push(a);
@@ -2616,19 +3211,31 @@ document.getElementById('runBtn').addEventListener('click', async () => {
     log('Fetching each team\'s current season-wide OPR, and season event history...');
     const oprCurrent = {};
     const teamEventHistory = {};
-    await Promise.all(teamIds.map(async t => {
+    const historyFailed = [];
+    let bundle = null;
+    try { bundle = await fetchTeamBundle(season, teamIds, fetchRun); }
+    catch (e) { log('Batched team lookup failed (' + e.message + '); falling back to one request per team.'); }
+    if (bundle) {
+      teamIds.forEach(t => {
+        names[t] = bundle.names[t] || `Team ${t}`;
+        if (t in bundle.oprCurrent) oprCurrent[t] = bundle.oprCurrent[t];
+        teamEventHistory[t] = bundle.history[t] || [];
+      });
+    }
+    await Promise.all((bundle ? [] : teamIds).map(async t => {
       try {
-        const info = await fetchJson(`https://api.ftcscout.org/rest/v1/teams/${t}`);
+        const info = await fetchRun(`https://api.ftcscout.org/rest/v1/teams/${t}`);
         names[t] = info.name || `Team ${t}`;
       } catch (e) { names[t] = `Team ${t}`; }
       try {
-        const qs = await fetchJson(`https://api.ftcscout.org/rest/v1/teams/${t}/quick-stats?season=${season}`);
+        const qs = await fetchRun(`https://api.ftcscout.org/rest/v1/teams/${t}/quick-stats?season=${season}`);
         if (qs && qs.tot && typeof qs.tot.value === 'number') oprCurrent[t] = qs.tot.value;
       } catch (e) { /* leave unset if team has no season-wide stats yet */ }
       try {
-        teamEventHistory[t] = await fetchJson(`https://api.ftcscout.org/rest/v1/teams/${t}/events/${season}`);
-      } catch (e) { teamEventHistory[t] = []; }
+        teamEventHistory[t] = await fetchRun(`https://api.ftcscout.org/rest/v1/teams/${t}/events/${season}`);
+      } catch (e) { teamEventHistory[t] = []; historyFailed.push(t); }
     }));
+    if (historyFailed.length) log(`Warning: couldn't load the earlier-event history for ${historyFailed.length} team(s) (${historyFailed.slice(0, 6).join(', ')}${historyFailed.length > 6 ? ', …' : ''}), so their Pre-event OPR may be wrong. Run it again in a moment.`);
 
     // Build a per-team match log (for the expandable match detail rows). Includes every match on
     // the schedule — quals + playoffs, played or not — so a team's full slate is visible even before
@@ -2644,14 +3251,7 @@ document.getElementById('runBtn').addEventListener('click', async () => {
     // self-calibrated below against ftcscout's own published per-team RP averages for this event, so
     // it stays correct automatically if a future season changes the value again.
     function bonusRpFor(scoreObj) {
-      let sum = 0;
-      for (const k in scoreObj) {
-        if (!k.endsWith('Rp')) continue;
-        const v = scoreObj[k];
-        if (typeof v === 'boolean') sum += v ? 1 : 0;
-        else if (typeof v === 'number') sum += v;
-      }
-      return sum;
+      return bonusRpSum(scoreObj);
     }
     // Calibrates against ALL real matches played so far (ignoring any Debug simulation), since
     // ftcscout's published stats.rp/wins reflect the event's true progress, not a simulated subset.
@@ -2682,6 +3282,8 @@ document.getElementById('runBtn').addEventListener('click', async () => {
     const winRpValue = calibratedWinRp !== null ? calibratedWinRp : 3;
     if (calibratedWinRp !== null) {
       log(`Calibrated RP formula against ftcscout's own per-team averages: ${winRpValue} point(s) per qual win, plus any *Rp bonus fields present in this season's scores.`);
+    } else if (isManual) {
+      log(`Manual event: counting ${winRpValue} RP per qual win (1 per tie), plus any bonus RP you entered.`);
     } else {
       log(`Could not calibrate the RP win-value against ftcscout's data for this event (no usable comparison teams yet) — assuming ${winRpValue} point(s) per qual win.`);
     }
@@ -2773,15 +3375,17 @@ document.getElementById('runBtn').addEventListener('click', async () => {
       teamIds.forEach(t => (teamEventHistory[t] || []).forEach(e => {
         if (e.eventCode && e.eventCode !== code) otherCodes.add(e.eventCode);
       }));
-      const eventStarts = {};
-      const eventDivisionCode = {};
-      await Promise.all([...otherCodes].map(async ec => {
+      const eventStarts = bundle ? bundle.eventStarts : {};
+      const eventDivisionCode = bundle ? bundle.eventDivisionCode : {};
+      const startsFailed = [];
+      await Promise.all([...otherCodes].filter(ec => !bundle).map(async ec => {
         try {
-          const info = await fetchJson(`https://api.ftcscout.org/rest/v1/events/${season}/${ec}`);
+          const info = await fetchRun(`https://api.ftcscout.org/rest/v1/events/${season}/${ec}`);
           if (info && info.start) eventStarts[ec] = info.start;
           if (info && info.divisionCode) eventDivisionCode[ec] = info.divisionCode;
-        } catch (e) { /* skip events we can't resolve */ }
+        } catch (e) { startsFailed.push(ec); }
       }));
+      if (startsFailed.length) log(`Warning: couldn't look up the date of earlier event(s) ${startsFailed.join(', ')}, so Pre-event OPR may be missing for teams that played there. Run it again in a moment.`);
       teamIds.forEach(t => {
         const hist = teamEventHistory[t] || [];
         let best = null;
@@ -2964,7 +3568,9 @@ document.getElementById('runBtn').addEventListener('click', async () => {
       if (aHas !== bHas) return aHas ? -1 : 1;
       if (aHas) {
         if (avgRp[b] !== avgRp[a]) return avgRp[b] - avgRp[a];
-        if (!qualsIncomplete) {
+        // A manual event has no official tb1/tb2, and a what-if comparison must break ties the same
+        // unofficial way in both runs — otherwise rank "changes" could just be the tiebreak switching.
+        if (!qualsIncomplete && !isManual && !opts.baseline && !opts.forBaseline) {
           const tb1Diff = numOrLast(teamTb1[b]) - numOrLast(teamTb1[a]);
           if (tb1Diff !== 0) return tb1Diff;
           const tb2Diff = numOrLast(teamTb2[b]) - numOrLast(teamTb2[a]);
@@ -3079,17 +3685,33 @@ document.getElementById('runBtn').addEventListener('click', async () => {
       };
     });
 
+    // What-if: pair each team with its result from the comparison run (null if it wasn't in that run).
+    results.forEach(r => { r.base = opts.baseline ? (opts.baseline[r.team] || null) : null; });
+    if (!opts.forBaseline) {
+      renderWhatIfBanner(opts.baseline ? results : null, isManual);
+      // The copy-to-manual button needs a real quals schedule to copy; remember the data it will copy.
+      if (!isManual) {
+        lastRealEvent = { season, code, title: (eventInfo && eventInfo.name) || code, start: eventStart, matches };
+        document.getElementById('whatIfRow').style.display = matches.some(m => m.tournamentLevel === 'Quals') ? 'flex' : 'none';
+      }
+    }
+
     // Hides the whole Finish column (see #resultsTable.noFinish in the stylesheet) rather than leaving
     // it sitting there as a column of nothing but dashes — covers both a quals-only event (no playoff
     // matches at all) and a normal event whose playoffs just haven't been decided yet.
     document.getElementById('resultsTable').classList.toggle('noFinish', !results.some(r => r.finishLabel));
 
-    sortState = { key: 'rank', dir: 'asc' };
-    document.getElementById('strengthPrior').checked = true;
-    document.getElementById('showFtcscoutCol').checked = false;
+    if (!preserveView) {
+      sortState = { key: 'rank', dir: 'asc' };
+      document.getElementById('strengthPrior').checked = true;
+      document.getElementById('showFtcscoutCol').checked = false;
+    }
     renderTable();
     document.getElementById('resultsTable').style.display = '';
-    document.getElementById('tableCaption').style.display = '';
+    const captionEl = document.getElementById('tableCaption');
+    if (captionEl.dataset.base === undefined) captionEl.dataset.base = captionEl.textContent;
+    captionEl.textContent = captionEl.dataset.base + (isManual ? '\nManual event: built from the schedule and scores you entered. RP is 3 per win (1 per tie) plus the bonus RP you entered, and rank uses an unofficial tiebreak (average alliance score), so it can differ from the official standings.' : '');
+    captionEl.style.display = '';
     document.getElementById('displayOpts').style.display = '';
 
     // EXPERIMENTAL (v20 branch): show the bracket button once there's at least one played, scored
@@ -3105,6 +3727,7 @@ document.getElementById('runBtn').addEventListener('click', async () => {
 
     const fallbackCount = teamIds.filter(t => priorFallback[t]).length;
     if (fallbackCount) log(`${fallbackCount} team(s) had no earlier event this season, so their "Pre-event OPR" falls back to this event's OPR (marked with * once it exists).`);
+    if (fetchRetryCount) log(`ftcscout dropped ${fetchRetryCount} request(s) during this run; they were retried automatically.`);
     log('Done.');
     // Collapse the log back down once a fetch finishes successfully — it was worth watching while it
     // ran, but not worth the space afterward. Left open on an error (see the catch block below)
@@ -3162,6 +3785,7 @@ document.getElementById('runBtn').addEventListener('click', async () => {
       XLSX.writeFile(wb, `${code}_OPR_SOS.xlsx`);
     };
     document.getElementById('downloadRow').style.display = 'block';
+    ok = true;
 
   } catch (err) {
     log('Error: ' + err.message);
@@ -3170,7 +3794,53 @@ document.getElementById('runBtn').addEventListener('click', async () => {
     runBtn.disabled = false;
     document.getElementById('spinner').classList.remove('active');
   }
-});
+  return ok;
+}
+
+// ---- What-if comparison ----
+// Two things can be compared against a baseline run, and both just run the whole pipeline twice (with
+// ftcscout responses reused) and diff the per-team results:
+//   * ?unplay= on a real event — baseline is the same event with nothing unplayed.
+//   * a manual event copied from a real one — baseline is the original scores it was copied with.
+function snapshotResults() {
+  const s = {};
+  results.forEach(r => { s[r.team] = { rank: r.rank, avgRp: r.avgRp, oprCalc: r.oprCalc, ccwm: r.ccwm, w: r.actualWins, l: r.actualLosses, t: r.actualTies }; });
+  return s;
+}
+
+async function runPipeline() {
+  if (pipelineBusy) return;
+  pipelineBusy = true;
+  try {
+    const preserveView = preserveViewOnce; // a manual-event score save keeps the user's view across its recompute
+    preserveViewOnce = false;
+    const isManual = document.getElementById('eventCode').value.trim().toUpperCase() === MANUAL_EVENT_CODE;
+    if (!isManual) sessionFetchCache.clear(); // a real event always refetches; its two what-if passes then share the result
+    let baseline = null;
+    if (!isManual && excludeMatchNumbers.size) {
+      const held = [...excludeMatchNumbers];
+      excludeMatchNumbers.clear();
+      let ok = false;
+      try { ok = await runPipelineOnce({ preserveView, cacheFetches: true, quiet: true, forBaseline: true }); }
+      finally { held.forEach(n => excludeMatchNumbers.add(n)); }
+      if (ok) baseline = snapshotResults();
+    } else if (isManual && manualBaseline) {
+      if (!manualBaselineSnapshot) {
+        const current = manualScores;
+        manualScores = manualBaseline.scores;
+        let ok = false;
+        try { ok = await runPipelineOnce({ preserveView: true, quiet: true, forBaseline: true }); }
+        finally { manualScores = current; }
+        if (ok) manualBaselineSnapshot = snapshotResults();
+      }
+      baseline = manualBaselineSnapshot;
+    }
+    await runPipelineOnce({ preserveView, cacheFetches: !isManual && !!baseline, baseline });
+  } finally {
+    pipelineBusy = false;
+  }
+}
+document.getElementById('runBtn').addEventListener('click', () => { fetchDownUntil = 0; return runPipeline(); });
 
 // A link with ?season= or ?event= is clearly a deliberate bookmark of a specific event, not just a
 // bare visit — so it goes ahead and fetches automatically instead of leaving the user to click
