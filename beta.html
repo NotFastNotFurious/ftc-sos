@@ -702,10 +702,41 @@ function buildMatchTable(matches, oprSource) {
   </tr></thead><tbody>${rowsHtml}</tbody></table>`;
 }
 
+// ftcscout sometimes refuses or drops a request when a page fires a burst of them (a full event looks up
+// every team's name, season stats and event history at once). To the browser a refused request looks like
+// a bare network error ("Failed to fetch"), and the lookups below used to swallow that and quietly treat
+// the team as having no earlier events — so Pre-event OPR fell back to this event's OPR for everyone.
+// So network errors, 429 and 5xx are retried a couple of times; other errors (404 etc.) fail straight away.
+// Requests are also capped at a few in flight at once (measured: ftcscout answers 13-26 at once but
+// refuses a bigger burst outright), which keeps a full event's lookups under its limit in the first place.
+let fetchRetryCount = 0; // how many retries the current run has needed, reported in its log
+const FETCH_MAX_IN_FLIGHT = 6;
+let fetchInFlight = 0;
+const fetchWaiters = [];
+async function fetchSlot() {
+  if (fetchInFlight >= FETCH_MAX_IN_FLIGHT) await new Promise(r => fetchWaiters.push(r));
+  else fetchInFlight++;
+}
+function fetchSlotRelease() {
+  const next = fetchWaiters.shift();
+  if (next) next(); // hand the slot straight to the next waiter
+  else fetchInFlight--;
+}
 async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
-  return res.json();
+  const delays = [600, 1500, 3000, 5000];
+  for (let attempt = 0; ; attempt++) {
+    let res = null, netErr = null;
+    await fetchSlot();
+    try { res = await fetch(url); } catch (e) { netErr = e; } finally { fetchSlotRelease(); }
+    if (res && res.ok) return res.json();
+    const transient = netErr || res.status === 429 || res.status >= 500;
+    if (!transient || attempt >= delays.length) {
+      if (netErr) throw netErr;
+      throw new Error(`${url} -> HTTP ${res.status}`);
+    }
+    fetchRetryCount++;
+    await new Promise(r => setTimeout(r, delays[attempt] + Math.random() * 400)); // wait without holding a slot
+  }
 }
 
 // Champion/Finalist get named explicitly; every other alliance that made the playoffs is generically
@@ -2727,6 +2758,7 @@ async function runPipelineOnce(opts) {
   document.getElementById('forecastBanner').style.display = 'none';
   document.getElementById('whatIfRow').style.display = 'none';
   document.getElementById('whatIfBanner').style.display = 'none';
+  fetchRetryCount = 0;
   if (!preserveView) expandedTeams = new Set();
   teamMatches = {};
   teamAwards = {};
@@ -3141,6 +3173,7 @@ async function runPipelineOnce(opts) {
     log('Fetching each team\'s current season-wide OPR, and season event history...');
     const oprCurrent = {};
     const teamEventHistory = {};
+    const historyFailed = [];
     await Promise.all(teamIds.map(async t => {
       try {
         const info = await fetchRun(`https://api.ftcscout.org/rest/v1/teams/${t}`);
@@ -3152,8 +3185,9 @@ async function runPipelineOnce(opts) {
       } catch (e) { /* leave unset if team has no season-wide stats yet */ }
       try {
         teamEventHistory[t] = await fetchRun(`https://api.ftcscout.org/rest/v1/teams/${t}/events/${season}`);
-      } catch (e) { teamEventHistory[t] = []; }
+      } catch (e) { teamEventHistory[t] = []; historyFailed.push(t); }
     }));
+    if (historyFailed.length) log(`Warning: couldn't load the earlier-event history for ${historyFailed.length} team(s) (${historyFailed.slice(0, 6).join(', ')}${historyFailed.length > 6 ? ', …' : ''}), so their Pre-event OPR may be wrong. Run it again in a moment.`);
 
     // Build a per-team match log (for the expandable match detail rows). Includes every match on
     // the schedule — quals + playoffs, played or not — so a team's full slate is visible even before
@@ -3295,13 +3329,15 @@ async function runPipelineOnce(opts) {
       }));
       const eventStarts = {};
       const eventDivisionCode = {};
+      const startsFailed = [];
       await Promise.all([...otherCodes].map(async ec => {
         try {
           const info = await fetchRun(`https://api.ftcscout.org/rest/v1/events/${season}/${ec}`);
           if (info && info.start) eventStarts[ec] = info.start;
           if (info && info.divisionCode) eventDivisionCode[ec] = info.divisionCode;
-        } catch (e) { /* skip events we can't resolve */ }
+        } catch (e) { startsFailed.push(ec); }
       }));
+      if (startsFailed.length) log(`Warning: couldn't look up the date of earlier event(s) ${startsFailed.join(', ')}, so Pre-event OPR may be missing for teams that played there. Run it again in a moment.`);
       teamIds.forEach(t => {
         const hist = teamEventHistory[t] || [];
         let best = null;
@@ -3643,6 +3679,7 @@ async function runPipelineOnce(opts) {
 
     const fallbackCount = teamIds.filter(t => priorFallback[t]).length;
     if (fallbackCount) log(`${fallbackCount} team(s) had no earlier event this season, so their "Pre-event OPR" falls back to this event's OPR (marked with * once it exists).`);
+    if (fetchRetryCount) log(`ftcscout dropped ${fetchRetryCount} request(s) during this run; they were retried automatically.`);
     log('Done.');
     // Collapse the log back down once a fetch finishes successfully — it was worth watching while it
     // ran, but not worth the space afterward. Left open on an error (see the catch block below)
