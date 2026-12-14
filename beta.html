@@ -722,15 +722,22 @@ function fetchSlotRelease() {
   if (next) next(); // hand the slot straight to the next waiter
   else fetchInFlight--;
 }
-async function fetchJson(url) {
+// If a request still fails after all its retries, ftcscout is treated as down for a short while and
+// further requests fail at once. Otherwise every lookup would sit through its own retries, and a manual
+// event (which recomputes after every saved score) would stall for a minute each time. Pressing
+// "Fetch and compute" clears this (see the runBtn handler).
+let fetchDownUntil = 0;
+async function fetchJson(url, init) {
   const delays = [600, 1500, 3000, 5000];
   for (let attempt = 0; ; attempt++) {
+    if (Date.now() < fetchDownUntil) throw new Error('ftcscout is not responding right now');
     let res = null, netErr = null;
     await fetchSlot();
-    try { res = await fetch(url); } catch (e) { netErr = e; } finally { fetchSlotRelease(); }
+    try { res = await fetch(url, init); } catch (e) { netErr = e; } finally { fetchSlotRelease(); }
     if (res && res.ok) return res.json();
     const transient = netErr || res.status === 429 || res.status >= 500;
     if (!transient || attempt >= delays.length) {
+      if (transient) fetchDownUntil = Date.now() + 45000;
       if (netErr) throw netErr;
       throw new Error(`${url} -> HTTP ${res.status}`);
     }
@@ -2440,11 +2447,42 @@ function manualMatchesToFtcscout(me) {
 // Team names, past events and season stats don't change during an event, so manual events (which
 // recompute after every score) fetch each one only once per page load instead of on every save.
 const sessionFetchCache = new Map();
-function fetchJsonCached(url) {
-  if (!sessionFetchCache.has(url)) {
-    sessionFetchCache.set(url, fetchJson(url).catch(e => { sessionFetchCache.delete(url); throw e; }));
+function fetchJsonCached(url, init) {
+  const key = init && init.body ? url + ' ' + init.body : url;
+  if (!sessionFetchCache.has(key)) {
+    sessionFetchCache.set(key, fetchJson(url, init).catch(e => { sessionFetchCache.delete(key); throw e; }));
   }
-  return sessionFetchCache.get(url);
+  return sessionFetchCache.get(key);
+}
+
+// One ftcscout GraphQL request for what used to take about three REST requests per team (name,
+// season-wide OPR, event history) plus one per earlier event (its start date): the whole event's
+// lookups arrive together, which keeps a run well under ftcscout's request limits. Returns null for
+// seasons whose stats this query doesn't cover (it relies on the 2022+ stats shape); the caller then
+// falls back to the per-team REST requests, as it also does if this throws.
+async function fetchTeamBundle(season, teamIds, fetchOne) {
+  const s = Number(season);
+  if (!Number.isInteger(s) || s < 2022) return null;
+  const out = { names: {}, oprCurrent: {}, history: {}, eventStarts: {}, eventDivisionCode: {} };
+  const CHUNK = 30;
+  for (let i = 0; i < teamIds.length; i += CHUNK) {
+    const chunk = teamIds.slice(i, i + CHUNK);
+    const query = '{' + chunk.map(t => `t${Number(t)}: teamByNumber(number: ${Number(t)}) { name quickStats(season: ${s}) { tot { value } } events(season: ${s}) { eventCode event { start divisionCode } stats { ... on TeamEventStats${s} { opr { totalPointsNp } } } } }`).join(' ') + '}';
+    const res = await fetchOne('https://api.ftcscout.org/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
+    if (!res || !res.data) throw new Error('ftcscout GraphQL returned no data' + (res && res.errors && res.errors[0] ? ': ' + res.errors[0].message : ''));
+    chunk.forEach(t => {
+      const d = res.data['t' + Number(t)];
+      if (!d) return; // not known to ftcscout: the caller leaves the defaults
+      out.names[t] = d.name;
+      if (d.quickStats && d.quickStats.tot && typeof d.quickStats.tot.value === 'number') out.oprCurrent[t] = d.quickStats.tot.value;
+      out.history[t] = (d.events || []).map(e => {
+        if (e.event && e.event.start) out.eventStarts[e.eventCode] = e.event.start;
+        if (e.event && e.event.divisionCode) out.eventDivisionCode[e.eventCode] = e.event.divisionCode;
+        return { eventCode: e.eventCode, stats: e.stats };
+      });
+    });
+  }
+  return out;
 }
 let preserveViewOnce = false; // set by a score save so the next run keeps the sort, Strength Calc choice and expanded rows
 let pipelineBusy = false;
@@ -3174,7 +3212,17 @@ async function runPipelineOnce(opts) {
     const oprCurrent = {};
     const teamEventHistory = {};
     const historyFailed = [];
-    await Promise.all(teamIds.map(async t => {
+    let bundle = null;
+    try { bundle = await fetchTeamBundle(season, teamIds, fetchRun); }
+    catch (e) { log('Batched team lookup failed (' + e.message + '); falling back to one request per team.'); }
+    if (bundle) {
+      teamIds.forEach(t => {
+        names[t] = bundle.names[t] || `Team ${t}`;
+        if (t in bundle.oprCurrent) oprCurrent[t] = bundle.oprCurrent[t];
+        teamEventHistory[t] = bundle.history[t] || [];
+      });
+    }
+    await Promise.all((bundle ? [] : teamIds).map(async t => {
       try {
         const info = await fetchRun(`https://api.ftcscout.org/rest/v1/teams/${t}`);
         names[t] = info.name || `Team ${t}`;
@@ -3327,10 +3375,10 @@ async function runPipelineOnce(opts) {
       teamIds.forEach(t => (teamEventHistory[t] || []).forEach(e => {
         if (e.eventCode && e.eventCode !== code) otherCodes.add(e.eventCode);
       }));
-      const eventStarts = {};
-      const eventDivisionCode = {};
+      const eventStarts = bundle ? bundle.eventStarts : {};
+      const eventDivisionCode = bundle ? bundle.eventDivisionCode : {};
       const startsFailed = [];
-      await Promise.all([...otherCodes].map(async ec => {
+      await Promise.all([...otherCodes].filter(ec => !bundle).map(async ec => {
         try {
           const info = await fetchRun(`https://api.ftcscout.org/rest/v1/events/${season}/${ec}`);
           if (info && info.start) eventStarts[ec] = info.start;
@@ -3792,7 +3840,7 @@ async function runPipeline() {
     pipelineBusy = false;
   }
 }
-document.getElementById('runBtn').addEventListener('click', runPipeline);
+document.getElementById('runBtn').addEventListener('click', () => { fetchDownUntil = 0; return runPipeline(); });
 
 // A link with ?season= or ?event= is clearly a deliberate bookmark of a specific event, not just a
 // bare visit — so it goes ahead and fetches automatically instead of leaving the user to click
